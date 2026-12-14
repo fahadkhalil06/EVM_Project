@@ -1,0 +1,107 @@
+const int buttonPin1 = 3;
+const int buttonPin2 = 4;
+const int buttonPin3 = 5;
+const int buttonPin4 = 6; // Results
+const int buttonPin5 = 7; // Reset
+
+int pti = 0;
+int pmln = 0;
+int ppp = 0;
+
+bool prev1 = HIGH, prev2 = HIGH, prev3 = HIGH, prev4 = HIGH, prev5 = HIGH;
+unsigned long last1 = 0, last2 = 0, last3 = 0, last4 = 0, last5 = 0;
+const unsigned long debounceDelay = 200;
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(buttonPin1, INPUT_PULLUP);
+  pinMode(buttonPin2, INPUT_PULLUP);
+  pinMode(buttonPin3, INPUT_PULLUP);
+  pinMode(buttonPin4, INPUT_PULLUP);
+  pinMode(buttonPin5, INPUT_PULLUP);
+
+  Serial.println("Voting Machine Ready!");
+  Serial.println("Press button 1 to vote for PTI");
+  Serial.println("Press button 2 to vote for PMLN");
+  Serial.println("Press button 3 to vote for PPP");
+  Serial.println("Press button 4 to show results");
+  Serial.println("Press button 5 to reset votes");
+}
+
+void loop() {
+  unsigned long now = millis();
+
+  bool b1 = digitalRead(buttonPin1);
+  bool b2 = digitalRead(buttonPin2);
+  bool b3 = digitalRead(buttonPin3);
+  bool b4 = digitalRead(buttonPin4);
+  bool b5 = digitalRead(buttonPin5);
+
+  if (prev1 == HIGH && b1 == LOW && now - last1 > debounceDelay) {
+    pti++;
+    Serial.println("Vote cast for PTI");
+    last1 = now;
+  }
+
+  if (prev2 == HIGH && b2 == LOW && now - last2 > debounceDelay) {
+    pmln++;
+    Serial.println("Vote cast for PMLN");
+    last2 = now;
+  }
+
+  if (prev3 == HIGH && b3 == LOW && now - last3 > debounceDelay) {
+    ppp++;
+    Serial.println("Vote cast for PPP");
+    last3 = now;
+  }
+
+  if (prev4 == HIGH && b4 == LOW && now - last4 > debounceDelay) {
+    int totalVotes = pti + pmln + ppp;
+
+    if (totalVotes == 0) {
+      Serial.println("No votes have been cast yet.");
+    } else {
+      float pPTI = (pti * 100.0) / totalVotes;
+      float pPMLN = (pmln * 100.0) / totalVotes;
+      float pPPP = (ppp * 100.0) / totalVotes;
+
+      String winner;
+      float highest = max(pti, max(pmln, ppp));
+
+      if (pti == highest) winner = "PTI";
+      else if (pmln == highest) winner = "PMLN";
+      else winner = "PPP";
+
+      Serial.println("----------------------------");
+      Serial.print("Congratulations! ");
+      Serial.print(winner);
+      Serial.print(" has won the election with ");
+      if (winner == "PTI") Serial.print(pPTI, 1);
+      else if (winner == "PMLN") Serial.print(pPMLN, 1);
+      else Serial.print(pPPP, 1);
+      Serial.println("% of the votes!");
+
+      Serial.println("Other results:");
+      Serial.print("PTI: "); Serial.print(pPTI, 1); Serial.println("%");
+      Serial.print("PMLN: "); Serial.print(pPMLN, 1); Serial.println("%");
+      Serial.print("PPP: "); Serial.print(pPPP, 1); Serial.println("%");
+      Serial.println("Press the reset button to restart the voting process.");
+      Serial.println("----------------------------");
+    }
+
+    last4 = now;
+  }
+
+  if (prev5 == HIGH && b5 == LOW && now - last5 > debounceDelay) {
+    pti = pmln = ppp = 0;
+    Serial.println("Votes have been reset. Voting has restarted.");
+    last5 = now;
+  }
+
+  prev1 = b1;
+  prev2 = b2;
+  prev3 = b3;
+  prev4 = b4;
+  prev5 = b5;
+}
